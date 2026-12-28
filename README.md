@@ -87,13 +87,11 @@ Email notifications are optional. Configure `mailer.email` and `mailer.password`
 
 Step 1: Open Eclipse Enterprise Edition. [Install, if not already installed.]
 
-Step 2: Click On File > Import > Git > Projects From Git > Clone Uri > Paste The Repository Url as: ```https://github.com/shashirajraja/shopping-cart.git```> Select master Branch > Next > Next > Finish.
+Step 2: Click File > Import > Git > Projects From Git > Clone URI and paste: `https://github.com/devangulasaikumar/E-Commerce-Full-Stack.git`. Select the `main` branch and finish the import.
 
-Step 3: Go inside ```Java Resources > src > application.properties``` and update the values as below:
-- a) Update value for db.username and db.password according to your installed mysql credentials.
-- b) Update value for mailer.email and mailer.password, with the same email and app password that you generated earlier in above section [ NOTE:Actual gmail password will not work]
+Step 3: Copy `src/application.properties.example` to `src/application.properties`, then set `db.username` and `db.password`. Add Gmail settings only if email notifications are required. Do not commit the local `application.properties` file.
 
-Step 4: Right Click on Project > Run as > Maven Build > In the goals field enter "clean install" > apply > run
+Step 4: Right-click the project > Run As > Maven Build. Enter `clean package`, then Apply and Run.
 
 Step 5: Right Click On Project > Build Path > Configure Build Path > Libraries > Remove and Update Any Libraries if Red Mark Exists > Finish.
 
