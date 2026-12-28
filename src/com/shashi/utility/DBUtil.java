@@ -9,49 +9,51 @@ import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 /**
- * Creates JDBC connections using application.properties or environment variables.
- * Environment variables take precedence so production credentials need not be
- * committed to source control.
+ * Legacy application-wide JDBC connection helper.
+ * Credentials can be supplied through environment variables or application.properties.
  */
 public class DBUtil {
-
-    private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/shopping-cart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String DEFAULT_DRIVER = "com.mysql.cj.jdbc.Driver";
+    private static Connection conn;
 
     private DBUtil() {
     }
 
-    public static Connection provideConnection() {
-        ResourceBundle rb = null;
+    public static synchronized Connection provideConnection() {
         try {
-            rb = ResourceBundle.getBundle("application");
-        } catch (MissingResourceException ignored) {
-            // Environment variables can supply all required settings.
-        }
+            if (conn != null && !conn.isClosed()) {
+                return conn;
+            }
 
-        String url = setting("DB_CONNECTION_STRING", "db.connectionString", rb, DEFAULT_URL);
-        String driver = setting("DB_DRIVER_NAME", "db.driverName", rb, DEFAULT_DRIVER);
-        String username = setting("DB_USERNAME", "db.username", rb, null);
-        String password = setting("DB_PASSWORD", "db.password", rb, null);
+            ResourceBundle rb = null;
+            try {
+                rb = ResourceBundle.getBundle("application");
+            } catch (MissingResourceException ignored) {
+                // Environment variables/system properties may provide configuration.
+            }
 
-        if (isPlaceholder(username) || isPlaceholder(password)) {
-            throw new IllegalStateException(
-                "Database credentials are not configured. Set DB_USERNAME and DB_PASSWORD environment variables "
-                + "or update db.username and db.password in application.properties.");
-        }
+            String url = setting("DB_CONNECTION_STRING", "db.connectionString", rb,
+                "jdbc:mysql://localhost:3306/shopping-cart?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC");
+            String driver = setting("DB_DRIVER_NAME", "db.driverName", rb, "com.mysql.cj.jdbc.Driver");
+            String username = setting("DB_USERNAME", "db.username", rb, null);
+            String password = setting("DB_PASSWORD", "db.password", rb, null);
 
-        try {
+            if (isPlaceholder(username) || isPlaceholder(password)) {
+                throw new IllegalStateException(
+                    "Database credentials are not configured. Set DB_USERNAME and DB_PASSWORD, "
+                    + "or create src/application.properties from src/application.properties.example.");
+            }
+
             Class.forName(driver);
-            return DriverManager.getConnection(url, username, password);
+            conn = DriverManager.getConnection(url, username, password);
+            return conn;
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException(
-                "MySQL JDBC driver '" + driver + "' is missing. Rebuild the WAR with Maven and confirm "
-                + "mysql-connector-j is packaged in WEB-INF/lib.", e);
+                "MySQL JDBC driver is missing. Rebuild the WAR with Maven and verify mysql-connector-j "
+                + "is present in WEB-INF/lib.", e);
         } catch (SQLException e) {
             throw new IllegalStateException(
-                "Unable to connect to MySQL. Check that MySQL is running, the 'shopping-cart' database exists, "
-                + "and the URL/credentials are correct. Database error: " + e.getMessage(), e);
+                "Unable to connect to MySQL. Check that MySQL is running, database 'shopping-cart' exists, "
+                + "and the configured URL/username/password are correct. MySQL error: " + e.getMessage(), e);
         }
     }
 
@@ -64,27 +66,18 @@ public class DBUtil {
             try {
                 value = rb.getString(propertyName);
             } catch (MissingResourceException ignored) {
-                // Use default or report missing credentials below.
+                // Use the default or validate required credentials below.
             }
         }
-        if (value == null || value.trim().isEmpty()) {
-            return defaultValue;
-        }
-        return value.trim();
+        return value == null || value.trim().isEmpty() ? defaultValue : value.trim();
     }
 
     private static boolean isPlaceholder(String value) {
         return value == null || value.trim().isEmpty() || value.startsWith("YOUR_");
     }
 
+    // Existing service classes share this legacy connection. Do not close it here.
     public static void closeConnection(Connection con) {
-        if (con != null) {
-            try {
-                con.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        }
     }
 
     public static void closeConnection(ResultSet rs) {
