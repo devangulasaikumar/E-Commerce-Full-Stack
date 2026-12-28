@@ -69,6 +69,20 @@ Step 5: After that it will generate 16 digits app password which you need to cop
 
 Step 6: Done : Now continue to importing the project. [Don't share the above password generated to anyone]
 
+### Database configuration (required)
+
+1. Install and start MySQL Server.
+2. Open MySQL Workbench or the MySQL command line and run `databases/mysql_query.sql` to create the `shopping-cart` schema and its tables. **Warning:** this script contains DROP TABLE statements; use it only for a fresh/demo database because it can delete existing data.
+3. In the project, copy `src/application.properties.example` to `src/application.properties`.
+4. Edit `src/application.properties` and replace `YOUR_MYSQL_USERNAME` and `YOUR_MYSQL_PASSWORD` with the credentials for your MySQL account. Keep the file local; it is intentionally excluded from Git.
+5. The default JDBC URL expects MySQL on `localhost:3306` and the schema name `shopping-cart`. If your MySQL host or port differs, update `db.connectionString`.
+6. Alternatively, configure `DB_USERNAME`, `DB_PASSWORD`, and optionally `DB_CONNECTION_STRING` / `DB_DRIVER_NAME` as environment variables. Environment variables take precedence over the properties file.
+7. Build the project with `mvn clean package`, then deploy the generated WAR from `target/` to Tomcat. In Eclipse, use Maven > Update Project and run Maven goals `clean package` before redeploying.
+
+If startup fails, check the Tomcat console. The database utility now reports whether credentials are missing, the MySQL driver is missing, or MySQL rejected the connection. A successful WAR build does not prove that your local MySQL server or credentials are correct.
+
+Email notifications are optional. Configure `mailer.email` and `mailer.password` in your local properties file only if you want Gmail notifications; use a Gmail App Password, not your normal Gmail password.
+
 ### ========== Importing and Running The Project Through Eclipse EE ==========
 
 Step 1: Open Eclipse Enterprise Edition. [Install, if not already installed.]
